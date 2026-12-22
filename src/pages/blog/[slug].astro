@@ -1,0 +1,29 @@
+---
+import { getCollection, render } from 'astro:content';
+import Page from '../../layouts/Page.astro';
+
+export async function getStaticPaths() {
+  const posts = await getCollection('blog', ({ data }) => !data.draft);
+  return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+<Page
+  title={`${post.data.title} · Ankit Kataria`}
+  description={post.data.description}
+  path={`~/blog/${post.id}.md`}
+  back={{ href: '/?ls=blog', label: 'cd ~' }}
+>
+  <article>
+    <h1>{post.data.title}</h1>
+    <p class="date">{post.data.date.toISOString().slice(0, 10)}</p>
+    {post.data.cover && <img src={post.data.cover} alt="" />}
+    <Content />
+  </article>
+</Page>
+
+<style>
+  .date { color: var(--muted); margin-top: -0.5rem; }
+</style>

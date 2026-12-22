@@ -1,0 +1,22 @@
+---
+import Base from '../layouts/Base.astro';
+import Terminal from '../components/Terminal.astro';
+---
+<Base>
+  <main class="stage">
+    <h1 class="sr-only">Ankit Kataria</h1>
+    <Terminal />
+  </main>
+</Base>
+
+<style>
+  .stage {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
+  }
+</style>

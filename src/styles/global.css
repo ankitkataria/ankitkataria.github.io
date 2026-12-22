@@ -1,0 +1,47 @@
+/* Colors from dotfiles: Ghostty config (black bg, white fg, Tango palette). */
+:root {
+  --bg: #000000;
+  --fg: #ffffff;
+  --black: #2e3436;
+  --red: #a40000;
+  --green: #4e9a06;
+  --yellow: #c4a000;
+  --blue: #3465a4;
+  --magenta: #75507b;
+  --cyan: #ce5c00; /* palette slot 6 in the dotfiles is orange */
+  --white: #babdb9;
+  --bright-black: #555753;
+  --bright-red: #ef2929;
+  --bright-green: #8ae234;
+  --bright-yellow: #fce94f;
+  --bright-blue: #729fcf;
+  --bright-magenta: #ad7fa8;
+  --bright-cyan: #fcaf3e;
+  --bright-white: #eeeeec;
+
+  --muted: var(--bright-black);
+  --mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html { color-scheme: dark; }
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  color: var(--bright-white);
+  font: 15px/1.6 var(--mono);
+  background:
+    radial-gradient(60rem 40rem at 15% 10%, rgb(52 101 164 / 0.22), transparent 60%),
+    radial-gradient(50rem 35rem at 90% 90%, rgb(117 80 123 / 0.20), transparent 60%),
+    #050505;
+}
+
+a { color: var(--bright-blue); text-underline-offset: 3px; }
+a:hover { color: var(--bright-white); }
+:focus-visible { outline: 2px solid var(--bright-yellow); outline-offset: 2px; }
+
+::selection { background: var(--blue); color: var(--fg); }
+
+img { max-width: 100%; height: auto; }

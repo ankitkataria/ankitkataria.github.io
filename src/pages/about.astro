@@ -1,0 +1,13 @@
+---
+import Page from '../layouts/Page.astro';
+---
+<Page title="About · Ankit Kataria" path="~/about" back={{ href: '/', label: 'cd ~' }}>
+  <h1>about</h1>
+  <p class="wip"><span class="tag">[WIP]</span> This page is still being written.</p>
+  <pre><code>$ cat ~/about/README.md
+cat: ~/about/README.md: Work in progress</code></pre>
+</Page>
+
+<style>
+  .tag { color: var(--bright-yellow); }
+</style>
