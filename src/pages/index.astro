@@ -80,10 +80,31 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
   }
   .tty-btn:hover { border-color: var(--green); }
 
+  /* Hero spacing knobs (desktop, then phone). */
+  .home {
+    --photo-w: 212px;
+    --photo-gap: 40px;
+    --inset: 49px;
+    --text-gap: 24px;
+    --name-size: 40px;
+    --status-size: 16px;
+    --status-lh: 1.55;
+    --status-gap: 1px;
+    /* phone sizes are exact at 390px wide and shrink slightly on smaller phones */
+    --m-photo-w: clamp(104px, 33.3vw, 140px); /* 130px @ 390 */
+    --m-photo-gap: 20px;
+    --m-inset: 33px;
+    --m-name-size: clamp(20px, 6.15vw, 26px); /* 24px @ 390 */
+    --m-name-gap: 10px;
+    --m-status-size: 13px;
+    --m-status-lh: 1.65;
+    --m-status-gap: 4px;
+    --m-links-gap: 22px;
+  }
   .home { padding-top: 24px; padding-bottom: 56px; }
-  .hero { display: flex; gap: 32px; align-items: center; margin: 28px 0 44px; }
+  .hero { display: flex; gap: var(--photo-gap); align-items: stretch; margin: 28px 0 44px; }
   .hero img {
-    width: 150px;
+    width: var(--photo-w);
     height: auto;
     aspect-ratio: 2 / 3;
     object-fit: cover;
@@ -91,8 +112,18 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
     border: 1px solid #2a2a2a;
     flex: none;
   }
-  h1 { margin: 0 0 6px; font-size: 34px; line-height: 1.15; color: var(--fg); letter-spacing: -0.02em; }
-  .tagline { margin: 0 0 18px; color: var(--white); }
+  /* The text column spans the photo's height with an even inset top and bottom:
+     name near the top, links near the bottom, status evenly between them. */
+  .hero > div {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--text-gap);
+    padding: var(--inset) 0;
+  }
+  h1 { margin: 0; font-size: var(--name-size); line-height: 1.15; color: var(--fg); letter-spacing: -0.02em; }
+  .tagline { margin: 0; color: var(--white); font-size: var(--status-size); line-height: var(--status-lh); }
+  .sline + .sline { margin-top: var(--status-gap); } /* status ↔ uptime */
   .sline { display: block; width: fit-content; } /* rect = the text, used by hjkl */
   .prompt { display: inline-block; width: 2ch; color: var(--bright-green); } /* '$' + one space; blank on line 2 keeps keys aligned */
   .key { color: var(--bright-blue); }
@@ -168,9 +199,28 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
     .top { padding-top: 18px; padding-bottom: 18px; }
     nav { gap: 16px; }
     .home { padding-top: 8px; padding-bottom: 40px; }
-    .hero { flex-direction: column; align-items: flex-start; gap: 20px; margin: 16px 0 32px; }
-    .hero img { width: 120px; }
-    h1 { font-size: 28px; }
+    /* Phone hero: small photo beside the name and status, links in an even grid below. */
+    /* Rows: inset · name · flexible space · status · inset · links. The photo spans
+       the first five, so name and status sit near its top and bottom edges with the
+       same inset as desktop; the links run full width below. */
+    .hero {
+      display: grid;
+      grid-template-columns: var(--m-photo-w) minmax(0, 1fr); /* photo scales with the phone */
+      grid-template-rows: var(--m-inset) auto 1fr auto var(--m-inset) auto;
+      gap: 0 var(--m-photo-gap); /* override the desktop flex gap, which would become row gaps here */
+      margin: 12px 0 32px;
+    }
+    .hero > div { display: contents; }
+    .hero img { width: 100%; grid-row: 1 / 6; grid-column: 1; border-radius: 8px; }
+    .hero > div > h1 { grid-row: 2; grid-column: 2; font-size: var(--m-name-size); margin: 0 0 var(--m-name-gap); white-space: nowrap; }
+    .hero > div { padding: 0; }
+    .tagline { grid-row: 4; grid-column: 2; font-size: var(--m-status-size); line-height: var(--m-status-lh); }
+    .sline + .sline { margin-top: var(--m-status-gap); }
+    .sline { width: auto; text-wrap: balance; padding-left: 2ch; text-indent: -2ch; } /* even wraps, hanging indent under the key */
+    .sline .prompt { text-indent: 0; } /* inline-blocks inherit text-indent */
+    .links { grid-row: 6; grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: var(--m-links-gap); }
+    .links li:first-child { grid-column: 1 / -1; }
+    .links a { display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; }
     .posts li { flex-direction: column; gap: 0; }
     .bottom { justify-content: center; }
   }
