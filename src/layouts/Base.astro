@@ -29,5 +29,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
   </head>
   <body>
     <slot />
+    <script>
+      import '../scripts/vimnav';
+    </script>
   </body>
 </html>

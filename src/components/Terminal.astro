@@ -1,5 +1,5 @@
 ---
-// Home terminal: a fake zsh session in ~. Folders: about, blog, resume, socials.
+// Desktop terminal pop-up: a fake zsh session in ~ (about, blog, resume, socials).
 import { getCollection } from 'astro:content';
 import { prompt, socials, resumeUrl, profile } from '../data/site';
 
@@ -14,407 +14,157 @@ const posts = (await getCollection('blog', ({ data }) => !data.draft))
 
 const data = { prompt, socials, resumeUrl, posts, profile };
 ---
-<section class="term" aria-label="Terminal">
-  <div class="titlebar">
-    <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
-    <span class="title">{prompt.user}@{prompt.host}: ~</span>
-  </div>
-  <div class="screen" data-terminal={JSON.stringify(data)}>
-    <div class="out" role="log" aria-live="polite"></div>
-    <form class="line" autocomplete="off">
-      <span class="ps1"></span>
-      <label class="sr-only" for="term-input">Type a command</label>
-      <input id="term-input" class="in" spellcheck="false" autocapitalize="off" enterkeyhint="go" />
-    </form>
-    <noscript>
-      <p>
-        <a href="/about/">about/</a>&nbsp; <a href="/blog/">blog/</a>&nbsp;
-        <a href={resumeUrl}>resume/</a>&nbsp;
-        {socials.map((s) => <><a href={s.url}>{s.name}</a>&nbsp; </>)}
-      </p>
-    </noscript>
-  </div>
-</section>
+<dialog class="tty" aria-label="Terminal"></dialog>
+
+<!-- One terminal session; cloned into the dialog on a fresh open, removed by the red button. -->
+<template id="tty-session">
+  <section class="term">
+    <div class="titlebar">
+      <span class="dots">
+        <button class="dot close" type="button" data-act="close" aria-label="Close terminal" title="Close"><span>×</span></button>
+        <button class="dot min" type="button" data-act="min" aria-label="Minimize terminal" title="Minimize"><span>−</span></button>
+        <button class="dot max" type="button" data-act="max" aria-label="Maximize terminal" title="Maximize"><span>+</span></button>
+      </span>
+      <span class="title">{prompt.user}@{prompt.host}: ~</span>
+      <span class="hint" aria-hidden="true">esc to hide</span>
+    </div>
+    <div class="screen" data-terminal={JSON.stringify(data)}>
+      <div class="out" role="log" aria-live="polite"></div>
+      <form class="line" autocomplete="off">
+        <span class="ps1"></span>
+        <label class="sr-only" for="term-input">Type a command</label>
+        <input id="term-input" class="in" spellcheck="false" autocapitalize="off" enterkeyhint="go" />
+      </form>
+    </div>
+  </section>
+</template>
+
+<!-- Shown while the terminal is minimized (yellow button); click to restore. -->
+<button class="tty-dock" type="button" hidden aria-label="Restore terminal">
+  <span class="dock-prompt">&gt;_</span> {prompt.user}@{prompt.host}: ~
+</button>
 
 <script>
-  type Post = { name: string; title: string; date: string; href: string };
-  type Data = {
-    prompt: { user: string; host: string };
-    socials: { name: string; url: string }[];
-    resumeUrl: string;
-    posts: Post[];
-    profile: { name: string; photo: string; details: [string, string][] };
-  };
+  // Desktop-only terminal pop-up. Opens from any [data-open-terminal] button,
+  // the backtick key, or /?tty. Its code is fetched the first time it opens.
+  //   red    → close and end the session (next open starts fresh)
+  //   yellow → minimize to the dock button, session kept
+  //   green  → maximize / restore (also: double-click the title bar)
+  //   Esc, backtick, click outside → hide, session kept
+  const dialog = document.querySelector<HTMLDialogElement>('dialog.tty')!;
+  const tpl = document.querySelector<HTMLTemplateElement>('#tty-session')!;
+  const dock = document.querySelector<HTMLButtonElement>('.tty-dock')!;
+  const desktop = matchMedia('(min-width: 768px) and (hover: hover) and (pointer: fine)');
+  let term: { focus: () => void } | null = null;
+  let opener: HTMLElement | null = null;
 
-  const screen = document.querySelector<HTMLElement>('[data-terminal]')!;
-  const out = screen.querySelector<HTMLElement>('.out')!;
-  const form = screen.querySelector<HTMLFormElement>('.line')!;
-  const input = screen.querySelector<HTMLInputElement>('.in')!;
-  const ps1Slot = screen.querySelector<HTMLElement>('.ps1')!;
-  const titleEl = document.querySelector<HTMLElement>('.term .title')!;
-  const data: Data = JSON.parse(screen.dataset.terminal!);
-
-  const DIRS = ['about', 'blog', 'resume', 'socials'] as const;
-  type Dir = (typeof DIRS)[number];
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  let cwd: '~' | Dir = '~';
-  let busy = false;
-  const history: string[] = [];
-  let histIdx = 0;
-
-  // ---------- rendering helpers ----------
-  const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, text?: string) => {
-    const e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text !== undefined) e.textContent = text;
-    return e;
-  };
-
-  const path = () => (cwd === '~' ? '~' : `~/${cwd}`);
-
-  function ps1(): HTMLElement {
-    const span = el('span', 'ps1-inner');
-    span.append(
-      el('span', 'c-user', `${data.prompt.user}@${data.prompt.host}`),
-      ' ',
-      el('span', 'c-path', path()),
-      ' % ',
-    );
-    return span;
+  async function open() {
+    if (dialog.open || !desktop.matches) return;
+    dock.hidden = true;
+    if (!(document.activeElement === dock)) opener = document.activeElement as HTMLElement | null;
+    if (!term) dialog.replaceChildren(tpl.content.cloneNode(true));
+    dialog.showModal();
+    if (!term) {
+      const { boot } = await import('../scripts/terminal');
+      term = boot(dialog);
+    } else term.focus();
   }
 
-  function refreshPrompt() {
-    ps1Slot.replaceChildren(ps1());
-    titleEl.textContent = `${data.prompt.user}@${data.prompt.host}: ${path()}`;
+  const hide = () => dialog.open && dialog.close();
+
+  function minimize() {
+    hide();
+    dock.hidden = false;
   }
 
-  function print(...nodes: (Node | string)[]) {
-    const row = el('div', 'row');
-    row.append(...nodes);
-    out.append(row);
-    scrollDown();
-    return row;
+  function end() {
+    hide();
+    dock.hidden = true;
+    dialog.classList.remove('max');
+    dialog.replaceChildren();
+    term = null;
   }
 
-  const scrollDown = () => (screen.scrollTop = screen.scrollHeight);
-
-  function echoCommand(cmd: string) {
-    print(ps1(), el('span', 'c-cmd', cmd)).classList.add('cmd-row');
+  function toggleMax() {
+    dialog.classList.toggle('max');
+    term?.focus(); // keep typing in the prompt, not on the button
   }
 
-  // An ls entry. Folders run `ls <dir>` in place; files open a page.
-  function entry(label: string, kind: 'dir' | 'file' | 'link', action: () => void, href?: string) {
-    const a = el('a', `entry e-${kind}`, label) as HTMLAnchorElement;
-    a.href = href ?? '#';
-    a.addEventListener('click', (ev) => {
-      if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return; // let browser open new tab
-      ev.preventDefault();
-      if (!busy) action();
-    });
-    return a;
-  }
+  dialog.addEventListener('close', () => {
+    if (dock.hidden) opener?.focus();
+    else dock.focus();
+  });
 
-  function grid(items: HTMLElement[]) {
-    const g = el('div', 'grid');
-    g.append(...items);
-    return g;
-  }
+  dialog.addEventListener('click', (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t === dialog) return hide(); // click on the dimmed backdrop
+    const act = t.closest<HTMLElement>('[data-act]')?.dataset.act;
+    if (act === 'close') end();
+    else if (act === 'min') minimize();
+    else if (act === 'max') toggleMax();
+  });
+  dialog.addEventListener('dblclick', (ev) => {
+    const t = ev.target as HTMLElement;
+    if (t.closest('.titlebar') && !t.closest('[data-act]')) toggleMax();
+  });
 
-  // ---------- filesystem ----------
-  const openUrl = (url: string, newTab = false) => {
-    if (newTab) window.open(url, '_blank', 'noopener');
-    else location.href = url;
-  };
+  dock.addEventListener('click', open);
+  document.querySelectorAll('[data-open-terminal]').forEach((b) => b.addEventListener('click', open));
 
-  function dirEntry(d: Dir) {
-    if (d === 'about') return entry('about/', 'dir', () => openUrl('/about/'), '/about/');
-    if (d === 'resume')
-      return entry('resume/', 'dir', () => openUrl(data.resumeUrl, true), data.resumeUrl);
-    return entry(`${d}/`, 'dir', () => run(`ls ${d}`), `/?ls=${d}`);
-  }
-
-  function listing(dir: '~' | Dir): HTMLElement | string {
-    switch (dir) {
-      case '~':
-        return grid(DIRS.map(dirEntry));
-      case 'blog': {
-        const list = el('div', 'list');
-        for (const p of data.posts) {
-          const row = el('div', 'lrow');
-          row.append(
-            el('span', 'c-dim', p.date),
-            entry(p.name, 'file', () => openUrl(p.href), p.href),
-            el('span', 'c-dim post-title', `# ${p.title}`),
-          );
-          list.append(row);
-        }
-        return list;
-      }
-      case 'resume':
-        return grid([
-          entry('resume.pdf', 'file', () => openUrl(data.resumeUrl, true), data.resumeUrl),
-        ]);
-      case 'socials': {
-        const list = el('div', 'list');
-        for (const s of data.socials) {
-          const row = el('div', 'srow');
-          const display = s.url.replace(/^mailto:|^https?:\/\/(www\.)?/, '');
-          const go = () => openUrl(s.url, !s.url.startsWith('mailto:'));
-          const arrow = el('span', 'c-dim arrow', '->');
-          row.append(entry(s.name, 'link', go, s.url), arrow, entry(display, 'url', go, s.url));
-          list.append(row);
-        }
-        return list;
-      }
-      case 'about':
-        return grid([entry('README.md', 'file', () => openUrl('/about/'), '/about/')]);
-    }
-  }
-
-  // Flat filesystem: ~ holds the four folders. Bare folder names resolve from anywhere.
-  function resolve(arg: string | undefined, fallback: '~' | Dir = cwd): '~' | Dir | null {
-    if (arg === undefined) return fallback;
-    if (['~', '~/', '/', '..', '../'].includes(arg)) return '~';
-    if (arg === '.' || arg === './') return cwd;
-    const a = arg.replace(/^(~\/|\.\.\/|\.\/)/, '').replace(/\/+$/, '');
-    return (DIRS as readonly string[]).includes(a) ? (a as Dir) : null;
-  }
-
-  function filesIn(dir: '~' | Dir): string[] {
-    switch (dir) {
-      case '~': return DIRS.map((d) => `${d}/`);
-      case 'blog': return data.posts.map((p) => p.name);
-      case 'resume': return ['resume.pdf'];
-      case 'socials': return data.socials.map((s) => s.name);
-      case 'about': return ['README.md'];
-    }
-  }
-
-  // Resolve a file argument like "blog/foo.md" or "resume.pdf" to a URL.
-  function fileUrl(arg: string): { url: string; newTab: boolean } | null {
-    const parts = arg.replace(/^~\//, '').split('/');
-    const name = parts.pop()!;
-    const dir = parts.length ? resolve(parts.join('/')) : cwd;
-    if (dir === 'blog') {
-      const p = data.posts.find((x) => x.name === name || x.name === `${name}.md`);
-      if (p) return { url: p.href, newTab: false };
-    }
-    if (dir === 'resume' && name === 'resume.pdf') return { url: data.resumeUrl, newTab: true };
-    if (dir === 'socials') {
-      const s = data.socials.find((x) => x.name === name);
-      if (s) return { url: s.url, newTab: !s.url.startsWith('mailto:') };
-    }
-    if (dir === 'about' && name === 'README.md') return { url: '/about/', newTab: false };
-    if (dir === '~' && name === 'about') return { url: '/about/', newTab: false };
-    return null;
-  }
-
-  // neofetch-style card: photo on the left, details on the right.
-  function neofetch(): HTMLElement {
-    const p = data.profile;
-    const card = el('div', 'nf');
-    const img = el('img', 'nf-photo') as HTMLImageElement;
-    img.src = p.photo;
-    img.alt = p.name;
-    img.width = 640;
-    img.height = 960;
-    img.addEventListener('load', () => scrollDown()); // keep the prompt in view once the photo lays out
-
-    const info = el('div', 'nf-info');
-    const head = `${data.prompt.user}@${data.prompt.host}`;
-    info.append(el('div', 'c-user', head), el('div', 'c-dim', '-'.repeat(head.length)));
-
-    const rows: [string, string][] = [['Name', p.name], ...p.details];
-    for (const [k, v] of rows) {
-      const r = el('div', 'nf-row');
-      r.append(el('span', 'nf-key', k), el('span', 'c-dim', ': '), el('span', '', v));
-      info.append(r);
-    }
-
-    const swatches = (cls: string) => {
-      const row = el('div', `nf-swatches ${cls}`);
-      for (let i = 0; i < 8; i++) row.append(el('i'));
-      return row;
-    };
-    info.append(swatches('normal'), swatches('bright'));
-    card.append(img, info);
-    return card;
-  }
-
-  // ---------- commands ----------
-  const commands: Record<string, (args: string[]) => void> = {
-    help() {
-      const rows: [string, string][] = [
-        ['ls [dir]', 'list a folder'],
-        ['cd <dir>', 'change folder'],
-        ['open <file>', 'open a post, the resume or a link'],
-        ['pwd', 'print current folder'],
-        ['whoami', 'about me, neofetch-style'],
-        ['clear', 'clear the screen'],
-      ];
-      const list = el('div', 'list');
-      for (const [c, d] of rows) {
-        const r = el('div', 'lrow');
-        r.append(el('span', 'c-green help-cmd', c), el('span', 'c-dim', d));
-        list.append(r);
-      }
-      print(list);
-      print(el('span', 'c-dim', 'tip: click any folder or file, or use Tab to complete.'));
-    },
-    ls(args) {
-      const target = args.find((a) => !a.startsWith('-'));
-      const dir = resolve(target);
-      if (dir === null) return void print(el('span', 'c-red', `ls: ${target}: No such file or directory`));
-      if (dir === 'about') return openUrl('/about/');
-      print(listing(dir));
-    },
-    cd([arg]) {
-      const dir = resolve(arg, '~');
-      if (dir === null) return void print(el('span', 'c-red', `cd: no such file or directory: ${arg}`));
-      if (dir === 'about') return openUrl('/about/');
-      cwd = dir;
-      refreshPrompt();
-    },
-    pwd() {
-      print(cwd === '~' ? `/home/${data.prompt.user}` : `/home/${data.prompt.user}/${cwd}`);
-    },
-    whoami() {
-      print(neofetch());
-    },
-    clear() {
-      out.replaceChildren();
-    },
-    open([arg]) {
-      if (!arg) return void print(el('span', 'c-red', 'usage: open <file>'));
-      const dir = resolve(arg);
-      if (dir === 'about') return openUrl('/about/');
-      if (dir !== null) return commands.ls([arg]);
-      const f = fileUrl(arg);
-      if (!f) return void print(el('span', 'c-red', `open: ${arg}: No such file or directory`));
-      openUrl(f.url, f.newTab);
-    },
-  };
-  commands.cat = commands.open;
-  commands.ll = commands.ls;
-  commands.neofetch = commands.whoami;
-
-  function exec(line: string) {
-    const [cmd, ...args] = line.trim().split(/\s+/);
-    if (!cmd) return;
-    const fn = commands[cmd];
-    if (fn) fn(args);
-    else print(el('span', 'c-red', `zsh: command not found: ${cmd}`));
-  }
-
-  const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-  // Type a command into the prompt, then run it.
-  async function run(line: string, { typed = true } = {}) {
-    busy = true;
-    if (typed && !reduceMotion) {
-      input.value = '';
-      for (const ch of line) {
-        input.value += ch;
-        await sleep(45 + Math.random() * 40);
-      }
-      await sleep(120);
-    }
-    input.value = '';
-    echoCommand(line);
-    exec(line);
-    history.push(line);
-    histIdx = history.length;
-    busy = false;
-    scrollDown();
-    if (matchMedia('(pointer: fine)').matches) input.focus({ preventScroll: true });
-  }
-
-  // ---------- input ----------
-  form.addEventListener('submit', (ev) => {
+  addEventListener('keydown', (ev) => {
+    if (ev.key !== '`' || ev.metaKey || ev.ctrlKey || ev.altKey) return;
+    const t = ev.target as HTMLElement;
+    const typing = t.closest('input, textarea, [contenteditable]') && !dialog.contains(t);
+    if (typing) return;
     ev.preventDefault();
-    if (busy) return;
-    const line = input.value;
-    input.value = '';
-    echoCommand(line);
-    if (line.trim()) {
-      history.push(line);
-      histIdx = history.length;
-    }
-    exec(line);
-    scrollDown();
+    dialog.open ? hide() : open();
   });
 
-  input.addEventListener('keydown', (ev) => {
-    if (busy) {
-      ev.preventDefault();
-      return;
-    }
-    if (ev.key === 'ArrowUp' && histIdx > 0) {
-      ev.preventDefault();
-      input.value = history[--histIdx];
-    } else if (ev.key === 'ArrowDown') {
-      ev.preventDefault();
-      histIdx = Math.min(history.length, histIdx + 1);
-      input.value = history[histIdx] ?? '';
-    } else if (ev.key === 'Tab') {
-      ev.preventDefault();
-      complete();
-    } else if (ev.key === 'l' && ev.ctrlKey) {
-      ev.preventDefault();
-      out.replaceChildren();
-    }
-  });
-
-  function complete() {
-    const m = input.value.match(/^(.*?)(\S*)$/)!;
-    const [, head, word] = m;
-    if (!head.trim()) {
-      const hits = Object.keys(commands).filter((c) => c.startsWith(word));
-      if (hits.length === 1) input.value = `${hits[0]} `;
-      return;
-    }
-    const slash = word.lastIndexOf('/');
-    const dirPart = slash >= 0 ? word.slice(0, slash) : '';
-    const base = slash >= 0 ? word.slice(slash + 1) : word;
-    const dir = dirPart ? resolve(dirPart) : cwd;
-    if (dir === null) return;
-    const hits = filesIn(dir).filter((f) => f.startsWith(base));
-    if (hits.length === 1) {
-      input.value = head + (dirPart ? `${dirPart}/` : '') + hits[0];
-    } else if (hits.length > 1) {
-      echoCommand(input.value);
-      print(grid(hits.map((h) => el('span', h.endsWith('/') ? 'e-dir' : 'e-file', h))));
-    }
-  }
-
-  // Clicking empty terminal space focuses the prompt (but don't steal text selection).
-  screen.addEventListener('click', (ev) => {
-    if ((ev.target as HTMLElement).closest('a')) return;
-    if (getSelection()?.toString()) return;
-    input.focus({ preventScroll: true });
-  });
-
-  // ---------- boot ----------
-  // Fresh visit: type `whoami`, then `ls`. Returning from a post (/?ls=blog): print instantly.
-  refreshPrompt();
-  (async () => {
-    const want = new URLSearchParams(location.search).get('ls');
-    const returning = !!want && (DIRS as readonly string[]).includes(want) && want !== 'about';
-    print(el('span', 'c-dim', `Last login: ${new Date().toDateString()} on ttys000`));
-    print(el('span', 'c-dim', "Type 'help' for commands, or click a folder."));
-    if (!returning) await sleep(reduceMotion ? 0 : 500);
-    await run('whoami', { typed: !returning });
-    if (!returning) await sleep(reduceMotion ? 0 : 600);
-    await run('ls', { typed: !returning });
-    if (returning) await run(`ls ${want}`, { typed: false });
-  })();
+  if (new URLSearchParams(location.search).has('tty')) open();
 </script>
 
 <style>
+  dialog.tty {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    width: min(880px, calc(100vw - 3rem));
+    max-width: none;
+    max-height: none;
+    overflow: visible;
+  }
+  dialog.tty.max { width: calc(100vw - 2rem); }
+  dialog.tty.max .term { height: calc(100dvh - 2rem); }
+  dialog.tty .titlebar { user-select: none; }
+
+  .tty-dock {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 5;
+    font: 12.5px/1 var(--mono);
+    color: var(--white);
+    background: rgb(0 0 0 / 0.85);
+    border: 1px solid #2a2a2a;
+    border-radius: 8px;
+    padding: 9px 12px;
+    cursor: pointer;
+    box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+    animation: rise 0.25s ease both;
+  }
+  .tty-dock[hidden] { display: none; }
+  .tty-dock:hover { border-color: var(--green); color: var(--bright-white); }
+  .dock-prompt { color: var(--bright-green); font-weight: 700; }
+
+  dialog.tty::backdrop {
+    background: rgb(0 0 0 / 0.6);
+    backdrop-filter: blur(3px);
+  }
+
   .term {
-    width: min(880px, 100%);
-    height: min(560px, 78dvh);
+    width: 100%;
+    height: min(560px, calc(100dvh - 4rem));
     display: flex;
     flex-direction: column;
     background: rgb(0 0 0 / 0.85);
@@ -438,10 +188,24 @@ const data = { prompt, socials, resumeUrl, posts, profile };
     font-size: 12.5px;
   }
   .dots { position: absolute; left: 14px; display: flex; gap: 8px; }
-  .dots i { width: 12px; height: 12px; border-radius: 50%; display: block; }
-  .dots i:nth-child(1) { background: var(--bright-red); }
-  .dots i:nth-child(2) { background: var(--bright-yellow); }
-  .dots i:nth-child(3) { background: var(--bright-green); }
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    padding: 0;
+    border: 0;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    font: 700 10px/1 var(--mono);
+    color: rgb(0 0 0 / 0.65);
+  }
+  .dot span { opacity: 0; }
+  .dots:hover .dot span, .dot:focus-visible span { opacity: 1; } /* glyphs appear on hover, like macOS */
+  .dot.close { background: var(--bright-red); }
+  .dot.min { background: var(--bright-yellow); }
+  .dot.max { background: var(--bright-green); }
+  .titlebar .hint { position: absolute; right: 14px; color: var(--bright-black); font-size: 11.5px; }
 
   .screen {
     flex: 1;
@@ -514,9 +278,13 @@ const data = { prompt, socials, resumeUrl, posts, profile };
   }
   .screen :global(.e-url:hover) { text-decoration-style: solid; }
 
-  .term { animation: rise 0.5s ease both; }
-  @keyframes rise { from { opacity: 0; transform: translateY(12px) scale(0.99); } }
-  @media (prefers-reduced-motion: reduce) { .term { animation: none; } }
+  dialog.tty[open] .term { animation: rise 0.3s ease both; }
+  dialog.tty[open]::backdrop { animation: fade 0.3s ease both; }
+  @keyframes rise { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+  @keyframes fade { from { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    dialog.tty[open] .term, dialog.tty[open]::backdrop { animation: none; }
+  }
 
   .screen :global(.nf) {
     display: flex;
@@ -568,8 +336,4 @@ const data = { prompt, socials, resumeUrl, posts, profile };
     overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
   }
 
-  @media (max-width: 600px) {
-    .term { height: 82dvh; border-radius: 10px; }
-    .screen { padding: 12px; font-size: 13.5px; }
-  }
 </style>

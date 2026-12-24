@@ -14,7 +14,7 @@ const { Content } = await render(post);
   title={`${post.data.title} · Ankit Kataria`}
   description={post.data.description}
   path={`~/blog/${post.id}.md`}
-  back={{ href: '/?ls=blog', label: 'cd ~' }}
+  back={{ href: '/', label: 'cd ~' }}
 >
   <article>
     <h1>{post.data.title}</h1>
