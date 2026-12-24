@@ -1,0 +1,94 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Adapters, Factories and Search · Ankit Kataria</title><meta name="description" content="Software engineer. Projects, writing and resume."><link rel="canonical" href="https://ankitkataria.github.io/blog/search-adapter-implementation/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" type="application/rss+xml" title="Ankit Kataria" href="/rss.xml"><meta property="og:title" content="Adapters, Factories and Search · Ankit Kataria"><meta property="og:description" content="Software engineer. Projects, writing and resume."><meta property="og:url" content="https://ankitkataria.github.io/blog/search-adapter-implementation/"><meta name="theme-color" content="#000000"><style>.date[data-astro-cid-4sn4zg3r]{color:var(--muted);margin-top:-.5rem}
+</style><link rel="stylesheet" href="/_astro/Base.DsE2FKtO.css"><style>.page[data-astro-cid-qo5xhe7c]{max-width:74ch;margin:0 auto;padding:2rem 1.25rem 4rem}.bar[data-astro-cid-qo5xhe7c]{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.6rem .9rem;background:#000000d9;border:1px solid var(--black);border-radius:8px}.foot[data-astro-cid-qo5xhe7c]{margin-top:3rem}.back[data-astro-cid-qo5xhe7c]{color:var(--bright-green);text-decoration:none}.back[data-astro-cid-qo5xhe7c]:hover{text-decoration:underline}.path[data-astro-cid-qo5xhe7c]{color:var(--bright-blue);overflow-wrap:anywhere}main[data-astro-cid-qo5xhe7c]{margin-top:2rem}main[data-astro-cid-qo5xhe7c] h1,main[data-astro-cid-qo5xhe7c] h2,main[data-astro-cid-qo5xhe7c] h3{color:var(--fg);line-height:1.3}main[data-astro-cid-qo5xhe7c] h1{font-size:1.6rem}main[data-astro-cid-qo5xhe7c] pre{overflow-x:auto;padding:1rem;background:#000000d9;border:1px solid var(--black);border-radius:6px}main[data-astro-cid-qo5xhe7c] code{color:var(--bright-cyan)}main[data-astro-cid-qo5xhe7c] pre code{color:inherit}main[data-astro-cid-qo5xhe7c] blockquote{margin:1.5rem 0;padding-left:1rem;border-left:3px solid var(--blue);color:var(--white)}
+</style></head> <body>  <div class="page" data-astro-cid-qo5xhe7c> <header class="bar" data-astro-cid-qo5xhe7c> <a class="back" href="/" data-astro-cid-qo5xhe7c>← cd ~</a> <span class="path" aria-hidden="true" data-astro-cid-qo5xhe7c>~/blog/search-adapter-implementation.md</span> </header> <main data-astro-cid-qo5xhe7c>  <article data-astro-cid-4sn4zg3r> <h1 data-astro-cid-4sn4zg3r>Adapters, Factories and Search</h1> <p class="date" data-astro-cid-4sn4zg3r>2019-07-22</p>  <p><code>puts “Hello Folks!”</code> This week, I was working on several small things. Firstly, I was working on perfecting the improvements PR <a href="https://github.com/CircuitVerse/CircuitVerse/pull/402">#402</a> (awaiting feedback). The current structure that I’ve proposed follows the adapter design pattern. The basic idea is having two different adapters for <code>solr</code> and <code>pg</code> and doing dependency injection in the search module with the required adapter according to the production environment.</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>class Adapter</span></span>
+<span class="line"><span>  def initialize(relation)</span></span>
+<span class="line"><span>    @relation = relation</span></span>
+<span class="line"><span>    # Condition to change adapters will go here</span></span>
+<span class="line"><span>    @adapter = ENV['USE_SOLR'] == 'true' ? SolrAdapter : PGAdapter</span></span>
+<span class="line"><span>  end</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>  def call(query)</span></span>
+<span class="line"><span>    @adapter.send("search_#{@relation.name.downcase}", @relation, query)</span></span>
+<span class="line"><span>  end</span></span>
+<span class="line"><span>End</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>class PGAdapter</span></span>
+<span class="line"><span>  def self.search_project(relation, query)</span></span>
+<span class="line"><span>     # pg specific search logic for project</span></span>
+<span class="line"><span>  end</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>  def self.search_user(relation, query)</span></span>
+<span class="line"><span>     # pg specific search logic for users</span></span>
+<span class="line"><span>  end</span></span>
+<span class="line"><span>end</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span># Similarly, a SolrAdapter will be defined</span></span></code></pre>
+<p>This adapter will be used inside the query object for the model like so:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span># inside constructor of ProjectQuery</span></span>
+<span class="line"><span>@adapter = Adapter.new(relation)</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span># Querying a resource</span></span>
+<span class="line"><span>@adapter.call(query)</span></span></code></pre>
+<p>This method of adapter implementation scales very easily across no of adapters and query models. It also follows the <a href="https://thoughtbot.com/blog/back-to-basics-solid">SOLID</a> rule of developement. All the changes regarding this proposal can be found in <a href="https://github.com/CircuitVerse/CircuitVerse/pull/402/commits/8345f3bc5746fdd48ec348b25206bd82b56b470d">#8345f3</a></p>
+<p>So now the search operates basically in 4 layers -</p>
+<ol>
+<li>
+<p><code>SearchController</code> - Here, <code>SearchHelper</code> is used to get the search result.</p>
+</li>
+<li>
+<p><code>SearchHelper</code> - Acts as a factory for query objects corresponding to each model. The <a href="https://www.geeksforgeeks.org/design-patterns-set-2-factory-method/">factory design pattern</a> is also very common in Java.</p>
+</li>
+<li>
+<p><code>ProjectQuery</code> &#x26; <code>UserQuery</code> - Calls on instance of <code>Adapter</code> to execute query.</p>
+</li>
+<li>
+<p><code>Adapter</code> - Has either of <code>PGAdapter</code> or <code>SolrAdapter</code> injected, which have the environment-specific logic for querying.</p>
+</li>
+</ol>
+<p align="center">
+	<img src="/assets/img/search-flow.png" width="50%">
+</p>
+<p>Before arriving at this approach, I experimented with a lot of different approaches and as it is so rightly said,</p>
+<blockquote>
+<p>Failure is simply an opportunity to begin again, this time more intelligently.</p>
+</blockquote>
+<p>I would like to talk about one another approach that I implemented in <a href="https://github.com/CircuitVerse/CircuitVerse/pull/402/commits/6c93d8fc837210356466f0de5011a7dee0d75248">#6c93d8</a> using Ruby mixins.</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>module GenericQuery</span></span>
+<span class="line"><span>  MAX_RESULTS_PER_PAGE = 5</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>  def call(query_params, relation = nil)</span></span>
+<span class="line"><span>    object = relation.present? ? new(relation) : new</span></span>
+<span class="line"><span>    object.query(query_params[:q]).paginate(page: query_params[:page],</span></span>
+<span class="line"><span>        per_page: MAX_RESULTS_PER_PAGE)</span></span>
+<span class="line"><span>  end</span></span>
+<span class="line"><span>end</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>class ProjectsQuery</span></span>
+<span class="line"><span>  extend GenericQuery</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>  attr_reader :relation</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>  def initialize(relation = Project.all)</span></span>
+<span class="line"><span>    @relation = relation</span></span>
+<span class="line"><span>  end</span></span>
+<span class="line"><span></span></span>
+<span class="line"><span>  def query(query)</span></span>
+<span class="line"><span>    relation.includes(:author, :tags).search(query).</span></span>
+<span class="line"><span>      select("id,author_id,image_preview,name,description,view")</span></span>
+<span class="line"><span>  end</span></span>
+<span class="line"><span>end</span></span></code></pre>
+<p>Now projects can be queried like so:</p>
+<pre class="astro-code github-dark" style="background-color:#24292e;color:#e1e4e8; overflow-x: auto;" tabindex="0" data-language="plaintext"><code><span class="line"><span>ProjectsQuery.call(query_params, Project.public_and_not_forked)</span></span></code></pre>
+<p>But, Ruby mixins are in essence, similar to inheritance, and composition (used in the previous approach) is usually preferred over inheritance in software development. More about it <a href="https://en.wikipedia.org/wiki/Composition_over_inheritance">here.</a></p>
+<h1 id="-rake-interactive_bookciinstall-"><code style="font-size: 24px"> rake interactive_book:ci:install </code></h1>
+<p>The <a href="http://learn.circuitverse.org">Interactive-Book</a>, is an awesome effort CircuitVerse to provide the youngsters with a comprehensive understanding of digital logic design through various plug and play demonstrations. It is also open-source and is being worked on by <a href="http://github.com/amansingla97/">Aman Singla</a>. I worked on adding a basic circle-ci config <a href="https://github.com/CircuitVerse/Interactive-Book/pull/11">#11</a> to tests builds against various contributions that are being made to it.</p>
+<h1 id="-worknext-"><code style="font-size: 24px"> Work.next? </code></h1>
+<p>The second evaluation begins from today and ends on the 26th. Meanwhile, I’ll be working on my bucket list <a href="https://github.com/CircuitVerse/CircuitVerse/issues/412">#412</a>. The first task in the list that I’ll be tackling is:</p>
+<ul>
+<li>Create an attributed subscribed (boolean) in users, set it to true, have a page either in rails admin or some other place to send emails to all users who are subscribed (admins only). The email should have an unsubscribe button.</li>
+</ul>
+<p>Until the next update,</p>
+<blockquote>
+<p>Hasta la vista!</p>
+</blockquote> </article>  </main> <footer class="bar foot" data-astro-cid-qo5xhe7c> <a class="back" href="/" data-astro-cid-qo5xhe7c>← cd ~</a> </footer> </div>  <script type="module">const S="a[href], button:not([disabled])",s="vim-cursor",b=t=>t.getClientRects().length>0&&!t.closest('dialog, [hidden], [aria-hidden="true"]')&&getComputedStyle(t).visibility!=="hidden",v=()=>[...document.querySelectorAll(S)].filter(b),q=(t,n)=>Math.max(0,n.left-t.right,t.left-n.right),h=(t,n)=>Math.min(t.bottom,n.bottom)-Math.max(t.top,n.top);function y(t,n,g,i){let r=null,c=1/0,a=null,l=1/0;for(const u of g){if(u===i)continue;const e=u.getBoundingClientRect();if(n==="j"||n==="k"){const o=n==="j"?e.top-t.top:t.top-e.top;if(o<=4||h(t,e)>Math.min(t.height,e.height)/2)continue;const d=o+2*q(t,e);d<c&&([c,r]=[d,u])}else{const o=n==="l"?e.left-t.right:t.left-e.right;if(o<-2)continue;if(h(t,e)>0)o<c&&([c,r]=[o,u]);else{const d=o+2*Math.abs(e.top+e.height/2-(t.top+t.height/2));d<l&&([l,a]=[d,u])}}}return r??a}const C=()=>{const t=document.querySelector("[data-vim-origin]");return t&&t.getClientRects().length?t:null},m=t=>document.querySelector("[data-vim-cursor]")?.classList.toggle("vim-away",t);function p(){document.activeElement?.blur(),document.querySelector(`.${s}`)?.classList.remove(s),m(!1)}function f(t){document.querySelector(`.${s}`)?.classList.remove(s),t.classList.add(s),t.focus({preventScroll:!0}),t.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}),t.addEventListener("blur",()=>t.classList.remove(s),{once:!0}),m(!0)}addEventListener("focusout",()=>{requestAnimationFrame(()=>{document.querySelector(`.${s}`)||m(!1)})});addEventListener("keydown",t=>{if(t.key==="Escape"&&document.querySelector(`.${s}`)&&!document.querySelector("dialog[open]")){p();return}const n=t.key;if(!["h","j","k","l"].includes(n)||t.metaKey||t.ctrlKey||t.altKey||t.shiftKey||t.target.closest("input, textarea, select, [contenteditable]")||document.querySelector("dialog[open]"))return;const i=v();if(!i.length)return;t.preventDefault();const r=document.activeElement,c=C();if(r&&i.includes(r)){const e=y(r.getBoundingClientRect(),n,c?[...i,c]:i,r);e&&e===c?p():e&&f(e);return}const a=document.querySelector("[data-vim-cursor]"),l=(n==="h"||n==="l")&&a?a.getBoundingClientRect():c?.getBoundingClientRect();if(l&&l.bottom>0&&l.top<innerHeight){const e=y(l,n,i);e&&f(e);return}const u=i.find(e=>{const o=e.getBoundingClientRect();return o.bottom>0&&o.top<innerHeight});f(u??i[0])});</script> </body> </html>

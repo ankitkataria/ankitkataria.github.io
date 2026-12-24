@@ -1,0 +1,74 @@
+<!DOCTYPE html><html lang="en"> <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GSoC &#39;19 - Final Report · Ankit Kataria</title><meta name="description" content="Software engineer. Projects, writing and resume."><link rel="canonical" href="https://ankitkataria.github.io/blog/gsoc-final-report/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" type="application/rss+xml" title="Ankit Kataria" href="/rss.xml"><meta property="og:title" content="GSoC '19 - Final Report · Ankit Kataria"><meta property="og:description" content="Software engineer. Projects, writing and resume."><meta property="og:url" content="https://ankitkataria.github.io/blog/gsoc-final-report/"><meta name="theme-color" content="#000000"><style>.date[data-astro-cid-4sn4zg3r]{color:var(--muted);margin-top:-.5rem}
+</style><link rel="stylesheet" href="/_astro/Base.DsE2FKtO.css"><style>.page[data-astro-cid-qo5xhe7c]{max-width:74ch;margin:0 auto;padding:2rem 1.25rem 4rem}.bar[data-astro-cid-qo5xhe7c]{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:.6rem .9rem;background:#000000d9;border:1px solid var(--black);border-radius:8px}.foot[data-astro-cid-qo5xhe7c]{margin-top:3rem}.back[data-astro-cid-qo5xhe7c]{color:var(--bright-green);text-decoration:none}.back[data-astro-cid-qo5xhe7c]:hover{text-decoration:underline}.path[data-astro-cid-qo5xhe7c]{color:var(--bright-blue);overflow-wrap:anywhere}main[data-astro-cid-qo5xhe7c]{margin-top:2rem}main[data-astro-cid-qo5xhe7c] h1,main[data-astro-cid-qo5xhe7c] h2,main[data-astro-cid-qo5xhe7c] h3{color:var(--fg);line-height:1.3}main[data-astro-cid-qo5xhe7c] h1{font-size:1.6rem}main[data-astro-cid-qo5xhe7c] pre{overflow-x:auto;padding:1rem;background:#000000d9;border:1px solid var(--black);border-radius:6px}main[data-astro-cid-qo5xhe7c] code{color:var(--bright-cyan)}main[data-astro-cid-qo5xhe7c] pre code{color:inherit}main[data-astro-cid-qo5xhe7c] blockquote{margin:1.5rem 0;padding-left:1rem;border-left:3px solid var(--blue);color:var(--white)}
+</style></head> <body>  <div class="page" data-astro-cid-qo5xhe7c> <header class="bar" data-astro-cid-qo5xhe7c> <a class="back" href="/" data-astro-cid-qo5xhe7c>← cd ~</a> <span class="path" aria-hidden="true" data-astro-cid-qo5xhe7c>~/blog/gsoc-final-report.md</span> </header> <main data-astro-cid-qo5xhe7c>  <article data-astro-cid-4sn4zg3r> <h1 data-astro-cid-4sn4zg3r>GSoC &#39;19 - Final Report</h1> <p class="date" data-astro-cid-4sn4zg3r>2019-08-20</p>  <p>Howdy guys! We’re now in the final phase of coding for GSoC, I’ve been contributing to CircuitVerse since February and it’s been a wonderful experience. This whole period saw about 100+ commits, 7000+ lines of code merged, several awesome features executed and a lot more.</p>
+<p align="center">
+	<img src="/assets/img/gsoc-contrib.png" width="50%">
+</p>
+<h2 id="summary">Summary</h2>
+<p>This summer my aim was to do several feature additions to increase the overall user base of our platform. It involved working on and improving some pre-existing features and also working on several new ones from scratch.</p>
+<p>Checkout out my proposal <a href="https://drive.google.com/file/d/1CfuZy3gKnx52qWLfl0ARxzE2hcdc-Tmq/view?usp=sharing">here</a>!</p>
+<p>Also, checkout the blog series I did on my awesome journey <a href="https://ankitkataria.co/archive/">here</a>!</p>
+<h2 id="code">Code</h2>
+<h3 id="backend-tests">Backend tests</h3>
+<p>I worked on adding an RSpec based test suite from scratch. The test coverage increased from 0 to 83%. With this, I also set up Coveralls for comprehensive coverage reports on contributions.</p>
+<p>Pull Requests:
+<a href="https://github.com/CircuitVerse/CircuitVerse/pull/148">#148</a>, <a href="https://github.com/CircuitVerse/CircuitVerse/pull/241">#241</a>, <a href="https://github.com/CircuitVerse/CircuitVerse/pull/403">#391</a>, <a href="https://github.com/CircuitVerse/CircuitVerse/pull/403">#403</a> (All merged)</p>
+<p>Blog post:
+<a href="https://ankitkataria.co/journal/gsoc-19-with-circuitverse.html">GSoC ‘19 with CircuitVerse</a></p>
+<p>Coveralls report: <a href="https://coveralls.io/github/CircuitVerse/CircuitVerse">github/CircuitVerse</a></p>
+<p align="center">
+	<img src="/assets/img/backend-tests.gif" width="70%">
+</p>
+<h3 id="assignment-grading">Assignment Grading</h3>
+<p>This feature addition allowed group mentors to easily grade mentee submissions on a scale of 1-100, A-F or any other custom scale. The results of grading can be exported as a CSV for further usage.</p>
+<p>Pull Requests: <a href="https://github.com/CircuitVerse/CircuitVerse/pull/390">#390</a>, <a href="https://github.com/CircuitVerse/CircuitVerse/pull/395">#395</a> (All merged)</p>
+<p>Blog post: <a href="https://ankitkataria.co/journal/week-2-gsoc.html">Init: Assignment Grading</a></p>
+<p align="center">
+	<img src="/assets/img/assignment-grading.gif" width="100%">
+</p>
+<h3 id="restricting-circuit-elements">Restricting Circuit Elements</h3>
+<p>This feature addition gave mentors a way to restrict the circuit elements used inside assignments. Students will be shown a warning on using restricted elements which will also be visible to the mentor while grading. It involved work in both the front and back end. I gained a lot of insight into how the various front end components worked inside the javascript simulator while working on this task.</p>
+<p>Pull Requests:
+Code merged in <a href="https://github.com/CircuitVerse/CircuitVerse/pull/397">#397</a> ( <a href="https://github.com/CircuitVerse/CircuitVerse/pull/392">#392</a> Original PR)</p>
+<p>Blog post: <a href="https://ankitkataria.co/journal/week-3-gsoc.html">Init Restricted Circuit Elements</a></p>
+<p align="center">
+	<img src="/assets/img/restricted-circuit-elements.gif" width="100%">
+</p>
+<h3 id="featured-circuit-management">Featured Circuit Management</h3>
+<p>This allowed the admins to feature noteworthy circuits on the platform. Featured circuits can be viewed by users on the landing page. The automation of featured circuit detection is a task that is yet to be explored.</p>
+<p>Pull request: <a href="https://github.com/CircuitVerse/CircuitVerse/pull/261">#261</a> (Merged)</p>
+<h3 id="seo-improvements">SEO Improvements</h3>
+<p>There was a very basic SEO implementation in the present codebase. After extensive research, I added SEO improvements for Facebook, Twitter and Google.</p>
+<p>Pull request: <a href="https://github.com/CircuitVerse/CircuitVerse/pull/406">#406</a>(Merged)</p>
+<p>Blog post: <a href="https://ankitkataria.co/journal/search-engine-and-seo.html"><code>rake search:begin</code></a></p>
+<p>Research Doc: <a href="https://docs.google.com/document/d/1twGajCuVEA3vTkbfBgS2Eiof7bnecj2qek5Fh67S8IU/edit?usp=sharing">SEO Analysis</a></p>
+<h3 id="search-engine">Search Engine</h3>
+<p>A very basic Postgres based full-text existed for projects. I worked on extending this search to the User model and overhauled the search engine architecture using an Adapter based design. Support for <code>Solr</code> was also added using <a href="https://github.com/sunspot/sunspot"><code>sunspot</code></a>. This task also involved extensive research.</p>
+<p>Pull Request: <a href="https://github.com/CircuitVerse/CircuitVerse/pull/402">#402</a> (Merged)</p>
+<p>Blog post: <a href="https://ankitkataria.co/journal/phase-2-init.html">Re-Searching Search</a>, <a href="https://ankitkataria.co/journal/search-adapter-implementation.html">Adapters, Factories and Search</a></p>
+<p>Research Doc: <a href="https://docs.google.com/document/d/1VRNwmH76OQ6ayNwdr6yBoyPL3B-VcNENjogYEvAw8fY/edit?usp=sharing">Search Analysis</a></p>
+<h3 id="interactive-book-ci">Interactive Book CI</h3>
+<p><a href="http://learn.circuitverse.org/">Interactive Book</a> is an effort by <a href="https://github.com/amansingla97/">Aman Singla</a> to make it easy for the young audience of our platform to get started with digital electronics. I worked on integrating the repo with CircleCI to check for jekyll builds.</p>
+<p>Pull Request: <a href="https://github.com/CircuitVerse/Interactive-Book/pull/11">#11</a> (Merged)</p>
+<h3 id="the-bucket-list">The Bucket List</h3>
+<p>The Bucket List issue <a href="https://github.com/CircuitVerse/CircuitVerse/issues/412">#412</a> was opened in the final phase. I worked on a few tasks mentioned, one of which was user mail subscription and custom mails.</p>
+<p>Pull requests:</p>
+<ul>
+<li><em>User mail subscription</em>: Code merged with <a href="https://github.com/CircuitVerse/CircuitVerse/pull/423">#423</a> (Original PR <a href="https://github.com/CircuitVerse/CircuitVerse/pull/419">#419</a>)</li>
+</ul>
+<p align="center">
+	<img src="/assets/img/custom-mails.gif" width="100%">
+</p>
+<ul>
+<li>
+<p><em>Commontator mail fixes</em>: <a href="https://github.com/CircuitVerse/CircuitVerse/pull/427">#427</a>, <a href="https://github.com/CircuitVerse/CircuitVerse/pull/429">#429</a> (All merged)</p>
+</li>
+<li>
+<p><em>Feature circuit botton and channel link fixes</em>: <a href="https://github.com/CircuitVerse/CircuitVerse/pull/421">#421</a> (Merged)</p>
+</li>
+</ul>
+<p>Blog post: <a href="http://ankitkataria.co/journal/final-phase-and-bucket-lists.html">Final Phase and Bucket Lists</a></p>
+<h3 id="work-left">Work left</h3>
+<p>Currently, I’m working on implementing a staging environment for CircuitVerse. It was an addition suggested by me in the proposal and is being actively worked on right now. The basic idea is having a special branch that deploys an image of the repository to a staging environment so that it can be tested by all the developers. It’s major application will be in testing simulator feature additions.</p>
+<h3 id="gsoc-experience">GSoC Experience</h3>
+<p>It’s been great working with CircuitVerse this summer. The overall experience for me has been nothing less that wonderful. I got to learn a lot for my mentors, <a href="https://www.linkedin.com/in/satvik-ramaprasad-2b0a48a8/">Satvik</a> and <a href="https://www.linkedin.com/in/aboobacker-m-k/">Aboobacker</a>. I gained a lot of insight into ruby and software development in general. All of this wouldn’t have been possible without this awesome summer. I still plan to continue contributing to the platform. Looking forward to more awesome feature additions and contributions! Cheers!</p> </article>  </main> <footer class="bar foot" data-astro-cid-qo5xhe7c> <a class="back" href="/" data-astro-cid-qo5xhe7c>← cd ~</a> </footer> </div>  <script type="module">const S="a[href], button:not([disabled])",s="vim-cursor",b=t=>t.getClientRects().length>0&&!t.closest('dialog, [hidden], [aria-hidden="true"]')&&getComputedStyle(t).visibility!=="hidden",v=()=>[...document.querySelectorAll(S)].filter(b),q=(t,n)=>Math.max(0,n.left-t.right,t.left-n.right),h=(t,n)=>Math.min(t.bottom,n.bottom)-Math.max(t.top,n.top);function y(t,n,g,i){let r=null,c=1/0,a=null,l=1/0;for(const u of g){if(u===i)continue;const e=u.getBoundingClientRect();if(n==="j"||n==="k"){const o=n==="j"?e.top-t.top:t.top-e.top;if(o<=4||h(t,e)>Math.min(t.height,e.height)/2)continue;const d=o+2*q(t,e);d<c&&([c,r]=[d,u])}else{const o=n==="l"?e.left-t.right:t.left-e.right;if(o<-2)continue;if(h(t,e)>0)o<c&&([c,r]=[o,u]);else{const d=o+2*Math.abs(e.top+e.height/2-(t.top+t.height/2));d<l&&([l,a]=[d,u])}}}return r??a}const C=()=>{const t=document.querySelector("[data-vim-origin]");return t&&t.getClientRects().length?t:null},m=t=>document.querySelector("[data-vim-cursor]")?.classList.toggle("vim-away",t);function p(){document.activeElement?.blur(),document.querySelector(`.${s}`)?.classList.remove(s),m(!1)}function f(t){document.querySelector(`.${s}`)?.classList.remove(s),t.classList.add(s),t.focus({preventScroll:!0}),t.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}),t.addEventListener("blur",()=>t.classList.remove(s),{once:!0}),m(!0)}addEventListener("focusout",()=>{requestAnimationFrame(()=>{document.querySelector(`.${s}`)||m(!1)})});addEventListener("keydown",t=>{if(t.key==="Escape"&&document.querySelector(`.${s}`)&&!document.querySelector("dialog[open]")){p();return}const n=t.key;if(!["h","j","k","l"].includes(n)||t.metaKey||t.ctrlKey||t.altKey||t.shiftKey||t.target.closest("input, textarea, select, [contenteditable]")||document.querySelector("dialog[open]"))return;const i=v();if(!i.length)return;t.preventDefault();const r=document.activeElement,c=C();if(r&&i.includes(r)){const e=y(r.getBoundingClientRect(),n,c?[...i,c]:i,r);e&&e===c?p():e&&f(e);return}const a=document.querySelector("[data-vim-cursor]"),l=(n==="h"||n==="l")&&a?a.getBoundingClientRect():c?.getBoundingClientRect();if(l&&l.bottom>0&&l.top<innerHeight){const e=y(l,n,i);e&&f(e);return}const u=i.find(e=>{const o=e.getBoundingClientRect();return o.bottom>0&&o.top<innerHeight});f(u??i[0])});</script> </body> </html>
